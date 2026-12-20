@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 const STATUSES = ['Draft', 'In Progress', 'In Review', 'Approved'];
 const TYPES = ['Architectural', 'Structural', 'Mechanical', 'Electrical', 'Civil', 'Other'];
@@ -82,7 +82,7 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [loadData]);
 
-  const projects = useMemo(() => new Set(drawings.map(({ project }) => project)).size, [drawings]);
+  const projects = stats.projects ?? 0;
 
   function openCreate() {
     setForm({ ...EMPTY_FORM, dueDate: new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10) });
@@ -147,7 +147,7 @@ export default function App() {
           <a className="nav-link active" href="#overview"><Icon name="grid" />Overview</a>
           <a className="nav-link" href="#drawings"><Icon name="layers" />All drawings <span className="nav-count">{stats.total}</span></a>
           <button className={`nav-link ${overdueOnly ? 'selected' : ''}`} onClick={() => setOverdueOnly(!overdueOnly)}><Icon name="clock" />Overdue <span className="nav-count alert-count">{stats.overdue}</span></button>
-          <a className="nav-link" href="#projects"><Icon name="folder" />Projects</a>
+          <a className="nav-link" href="#drawings"><Icon name="folder" />Projects</a>
         </nav>
         <div className="sidebar-bottom">
           <div className="help-card"><span className="help-icon">?</span><strong>Need a hand?</strong><p>Get help with your workspace and drawings.</p><button onClick={() => window.alert('Contact your DrawingDesk workspace administrator for help.')}>Visit help center <Icon name="arrow" size={14} /></button></div>
@@ -157,7 +157,7 @@ export default function App() {
 
       <main className="main-content" id="overview">
         <header className="topbar"><div className="breadcrumb">Workspace <Icon name="chevron" size={14} /><strong>Overview</strong></div><div className="topbar-actions"><span className="today-label"><Icon name="calendar" size={16} />{new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</span><button className="icon-button notification" aria-label="Notifications"><Icon name="bell" /></button><div className="avatar avatar-small">JD</div></div></header>
-        <section className="page-heading"><div><div className="eyebrow">MONDAY, PROJECT OVERVIEW</div><h1>Good morning, Jordan <span>✦</span></h1><p>Here’s what’s happening across your engineering drawings.</p></div><button className="primary-button" onClick={openCreate}><Icon name="plus" size={18} />New drawing</button></section>
+        <section className="page-heading"><div><div className="eyebrow">{new Date().toLocaleDateString('en-US', { weekday: 'long' }).toUpperCase()}, PROJECT OVERVIEW</div><h1>Good morning, Jordan <span>✦</span></h1><p>Here’s what’s happening across your engineering drawings.</p></div><button className="primary-button" onClick={openCreate}><Icon name="plus" size={18} />New drawing</button></section>
 
         {error && <div className="error-banner" role="alert">{error}<button onClick={() => setError('')} aria-label="Dismiss error"><Icon name="close" size={16} /></button></div>}
 
@@ -179,7 +179,7 @@ export default function App() {
           </tbody></table></div> : <div className="kanban-board">{STATUSES.map((status) => <div className="kanban-column" key={status}><div className="kanban-title"><span className={`status ${status.toLowerCase().replaceAll(' ', '-')}`}><i />{status}</span><span>{drawings.filter((drawing) => drawing.status === status).length}</span></div>{drawings.filter((drawing) => drawing.status === status).map((drawing) => <article className="kanban-card" key={drawing._id}><span className="kanban-number">{drawing.drawingNumber}</span><strong>{drawing.title}</strong><small>{drawing.project}</small><div className="kanban-card-footer"><span className={`priority ${drawing.priority.toLowerCase()}`}><i />{drawing.priority}</span><span className="assignee-avatar">{drawing.assignee.split(' ').map((part) => part[0]).slice(0, 2).join('')}</span></div><button className="kanban-edit" onClick={() => openEdit(drawing)} aria-label={`Edit ${drawing.drawingNumber}`}><Icon name="edit" size={14} /></button></article>)}</div>)}</div>}
           <div className="table-footer"><span>Showing <strong>{drawings.length}</strong> of <strong>{stats.total}</strong> drawings</span><span className="footer-updated"><span className="live-dot" />Synced with your workspace</span></div>
         </section>
-        <footer className="page-footer"><span>© 2025 DrawingDesk</span><span>Made for teams that build <span className="footer-heart">♥</span></span><a href="mailto:support@drawingdesk.example">Support</a></footer>
+        <footer className="page-footer"><span>© {new Date().getFullYear()} DrawingDesk</span><span>Made for teams that build <span className="footer-heart">♥</span></span><a href="mailto:support@drawingdesk.example">Support</a></footer>
       </main>
 
       {modal && <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setModal(null)}><section className="drawing-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><header><div><h2 id="modal-title">{modal.mode === 'edit' ? 'Edit drawing' : 'Create a drawing'}</h2><p>Keep your project documentation up to date.</p></div><button className="icon-button" onClick={() => setModal(null)} aria-label="Close dialog"><Icon name="close" /></button></header><form onSubmit={saveDrawing}><div className="form-grid">

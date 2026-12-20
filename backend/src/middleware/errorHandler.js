@@ -11,6 +11,12 @@ export function errorHandler(error, req, res, next) {
   if (error.name === 'CastError') {
     return res.status(400).json({ error: 'Invalid drawing id' });
   }
+  if (error.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: 'Request body contains invalid JSON' });
+  }
+  if (error.status === 413) {
+    return res.status(413).json({ error: 'Request body is too large' });
+  }
   if (error.code === 11000) {
     return res.status(409).json({ error: 'Drawing number already exists' });
   }

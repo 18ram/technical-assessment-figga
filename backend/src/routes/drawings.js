@@ -13,16 +13,17 @@ export default function createDrawingRouter(Drawing) {
 
   router.get('/stats', async (req, res, next) => {
     try {
-      const drawings = await Drawing.find({}).lean();
       const today = new Date();
       today.setHours(0, 0, 0, 0);
-      const stats = {
-        total: drawings.length,
-        inProgress: drawings.filter((drawing) => drawing.status === 'In Progress').length,
-        inReview: drawings.filter((drawing) => drawing.status === 'In Review').length,
-        approved: drawings.filter((drawing) => drawing.status === 'Approved').length,
-        overdue: drawings.filter((drawing) => drawing.status !== 'Approved' && new Date(drawing.dueDate) < today).length
-      };
+      const [total, inProgress, inReview, approved, overdue, projects] = await Promise.all([
+        Drawing.countDocuments({}),
+        Drawing.countDocuments({ status: 'In Progress' }),
+        Drawing.countDocuments({ status: 'In Review' }),
+        Drawing.countDocuments({ status: 'Approved' }),
+        Drawing.countDocuments({ dueDate: { $lt: today }, status: { $ne: 'Approved' } }),
+        Drawing.distinct('project', { status: { $ne: 'Approved' } }).then((values) => values.length)
+      ]);
+      const stats = { total, inProgress, inReview, approved, overdue, projects };
       return res.json(stats);
     } catch (error) {
       return next(error);
@@ -43,7 +44,10 @@ export default function createDrawingRouter(Drawing) {
       if (req.query.project) filter.project = req.query.project;
       if (req.query.overdue === 'true') {
         filter.dueDate = { $lt: new Date(new Date().setHours(0, 0, 0, 0)) };
-        filter.status = { $ne: 'Approved' };
+        if (filter.status === 'Approved') return res.json([]);
+        filter.status = filter.status
+          ? { $eq: filter.status, $ne: 'Approved' }
+          : { $ne: 'Approved' };
       } else if (req.query.overdue && req.query.overdue !== 'false') {
         return res.status(400).json({ error: 'Overdue filter must be true or false' });
       }

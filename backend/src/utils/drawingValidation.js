@@ -42,10 +42,15 @@ export function validateDrawingPayload(payload, { partial = false } = {}) {
       errors.push(`${rules.label} must be ${rules.max} characters or fewer`);
     } else if (rules.values && !rules.values.includes(normalized)) {
       errors.push(`${rules.label} must be one of: ${rules.values.join(', ')}`);
-    } else if (rules.date && (Number.isNaN(Date.parse(normalized)) || !/^\d{4}-\d{2}-\d{2}$/.test(normalized))) {
-      errors.push(`${rules.label} must be a valid date in YYYY-MM-DD format`);
+    } else if (rules.date) {
+      const date = new Date(`${normalized}T00:00:00.000Z`);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(normalized) || Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== normalized) {
+        errors.push(`${rules.label} must be a valid date in YYYY-MM-DD format`);
+      } else {
+        value[key] = date;
+      }
     } else {
-      value[key] = rules.date ? new Date(`${normalized}T00:00:00.000Z`) : normalized;
+      value[key] = normalized;
     }
   }
 
