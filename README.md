@@ -102,7 +102,7 @@ npm test
 npm run build
 ```
 
-Verified locally: all 3 backend tests pass, the Vite production build completes, and `npm audit` reports no vulnerabilities.
+Verified locally: all 4 backend tests pass, the Vite production build completes, and `npm audit` reports no vulnerabilities.
 
 Continuous integration runs both commands on pushes to `main`/`master` and pull requests.
 

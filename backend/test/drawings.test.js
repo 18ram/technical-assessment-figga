@@ -139,3 +139,20 @@ test('REST endpoints validate and support drawing create, read, update, and dele
   assert.equal(deleted.status, 204);
   assert.equal((await fetch(`${origin}/api/drawings/${drawing._id}`)).status, 404);
 });
+
+test('drawing API rate-limits repeated requests', async () => {
+  const limitedServer = createServer(createApp({ drawingModel: fakeModel }));
+  await new Promise((resolve) => limitedServer.listen(0, '127.0.0.1', resolve));
+  const limitedOrigin = `http://127.0.0.1:${limitedServer.address().port}`;
+
+  try {
+    let response;
+    for (let request = 0; request < 101; request += 1) {
+      response = await fetch(`${limitedOrigin}/api/drawings`);
+    }
+    assert.equal(response.status, 429);
+    assert.deepEqual(await response.json(), { error: 'Too many requests, try again later.' });
+  } finally {
+    await new Promise((resolve) => limitedServer.close(resolve));
+  }
+});
