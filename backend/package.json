@@ -1,0 +1,19 @@
+{
+  "name": "@drawingdesk/backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "DrawingDesk REST API",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "node --watch --env-file=../.env src/server.js",
+    "start": "node --env-file=../.env src/server.js",
+    "seed": "node --env-file=../.env src/seed.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "cors": "2.8.5",
+    "express": "4.21.2",
+    "mongoose": "8.24.10"
+  }
+}

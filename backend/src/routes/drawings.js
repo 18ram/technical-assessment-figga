@@ -1,0 +1,109 @@
+import { Router } from 'express';
+import { DRAWING_PRIORITIES, DRAWING_STATUSES, DRAWING_TYPES } from '../models/Drawing.js';
+import { escapeRegex, validateDrawingPayload } from '../utils/drawingValidation.js';
+
+const enumFilters = {
+  status: DRAWING_STATUSES,
+  type: DRAWING_TYPES,
+  priority: DRAWING_PRIORITIES
+};
+
+export default function createDrawingRouter(Drawing) {
+  const router = Router();
+
+  router.get('/stats', async (req, res, next) => {
+    try {
+      const drawings = await Drawing.find({}).lean();
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const stats = {
+        total: drawings.length,
+        inProgress: drawings.filter((drawing) => drawing.status === 'In Progress').length,
+        inReview: drawings.filter((drawing) => drawing.status === 'In Review').length,
+        approved: drawings.filter((drawing) => drawing.status === 'Approved').length,
+        overdue: drawings.filter((drawing) => drawing.status !== 'Approved' && new Date(drawing.dueDate) < today).length
+      };
+      return res.json(stats);
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  router.get('/', async (req, res, next) => {
+    try {
+      const filter = {};
+      for (const [key, allowed] of Object.entries(enumFilters)) {
+        if (req.query[key]) {
+          if (!allowed.includes(req.query[key])) {
+            return res.status(400).json({ error: `Invalid ${key} filter` });
+          }
+          filter[key] = req.query[key];
+        }
+      }
+      if (req.query.project) filter.project = req.query.project;
+      if (req.query.overdue === 'true') {
+        filter.dueDate = { $lt: new Date(new Date().setHours(0, 0, 0, 0)) };
+        filter.status = { $ne: 'Approved' };
+      } else if (req.query.overdue && req.query.overdue !== 'false') {
+        return res.status(400).json({ error: 'Overdue filter must be true or false' });
+      }
+      if (req.query.search) {
+        const expression = new RegExp(escapeRegex(String(req.query.search).slice(0, 100)), 'i');
+        filter.$or = ['drawingNumber', 'title', 'project', 'assignee'].map((field) => ({ [field]: expression }));
+      }
+
+      const drawings = await Drawing.find(filter).sort({ updatedAt: -1 }).lean();
+      return res.json(drawings);
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  router.get('/:id', async (req, res, next) => {
+    try {
+      const drawing = await Drawing.findById(req.params.id).lean();
+      if (!drawing) return res.status(404).json({ error: 'Drawing not found' });
+      return res.json(drawing);
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  router.post('/', async (req, res, next) => {
+    const { errors, value } = validateDrawingPayload(req.body);
+    if (errors.length) return res.status(400).json({ error: errors.join('. ') });
+
+    try {
+      const drawing = await Drawing.create(value);
+      return res.status(201).json(drawing);
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  router.patch('/:id', async (req, res, next) => {
+    const { errors, value } = validateDrawingPayload(req.body, { partial: true });
+    if (errors.length) return res.status(400).json({ error: errors.join('. ') });
+    if (!Object.keys(value).length) return res.status(400).json({ error: 'Provide at least one drawing field to update' });
+
+    try {
+      const drawing = await Drawing.findByIdAndUpdate(req.params.id, value, { new: true, runValidators: true, lean: true });
+      if (!drawing) return res.status(404).json({ error: 'Drawing not found' });
+      return res.json(drawing);
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  router.delete('/:id', async (req, res, next) => {
+    try {
+      const drawing = await Drawing.findByIdAndDelete(req.params.id);
+      if (!drawing) return res.status(404).json({ error: 'Drawing not found' });
+      return res.status(204).end();
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  return router;
+}
