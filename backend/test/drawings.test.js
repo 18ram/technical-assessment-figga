@@ -114,6 +114,7 @@ test('REST endpoints validate and support drawing create, read, update, and dele
 
   const search = await fetch(`${origin}/api/drawings?search=ground`);
   assert.equal((await search.json()).length, 1);
+  assert.equal((await fetch(`${origin}/api/drawings?project%5B%24ne%5D=Harbor`)).status, 400);
 
   const overdue = await fetch(`${origin}/api/drawings/${drawing._id}`, {
     method: 'PATCH',

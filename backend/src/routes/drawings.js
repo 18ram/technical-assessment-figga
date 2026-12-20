@@ -41,7 +41,12 @@ export default function createDrawingRouter(Drawing) {
           filter[key] = req.query[key];
         }
       }
-      if (req.query.project) filter.project = req.query.project;
+      if (req.query.project !== undefined) {
+        if (typeof req.query.project !== 'string' || req.query.project.trim().length === 0 || req.query.project.length > 100) {
+          return res.status(400).json({ error: 'Project filter must be a non-empty string of at most 100 characters' });
+        }
+        filter.project = req.query.project.trim();
+      }
       if (req.query.overdue === 'true') {
         filter.dueDate = { $lt: new Date(new Date().setHours(0, 0, 0, 0)) };
         if (filter.status === 'Approved') return res.json([]);

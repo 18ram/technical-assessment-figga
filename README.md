@@ -114,4 +114,5 @@ Continuous integration runs both commands on pushes to `main`/`master` and pull 
 
 - The application has no authentication or role-based access control; deploy only in a trusted environment.
 - Drawing lists are not paginated, and file attachments/revision history are not implemented.
+- API throttling uses an in-memory per-process store; multi-instance deployments should configure a shared rate-limit store.
 - MongoDB and the API must be operated separately; this repository does not include deployment infrastructure.
