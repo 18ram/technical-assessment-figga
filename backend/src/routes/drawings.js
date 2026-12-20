@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import { Router } from 'express';
 import { DRAWING_PRIORITIES, DRAWING_STATUSES, DRAWING_TYPES } from '../models/Drawing.js';
 import { escapeRegex, validateDrawingPayload } from '../utils/drawingValidation.js';
@@ -48,11 +49,9 @@ export default function createDrawingRouter(Drawing) {
         filter.project = req.query.project.trim();
       }
       if (req.query.overdue === 'true') {
-        filter.dueDate = { $lt: new Date(new Date().setHours(0, 0, 0, 0)) };
+        filter.dueDate = mongoose.trusted({ $lt: new Date(new Date().setHours(0, 0, 0, 0)) });
         if (filter.status === 'Approved') return res.json([]);
-        filter.status = filter.status
-          ? { $eq: filter.status, $ne: 'Approved' }
-          : { $ne: 'Approved' };
+        if (!filter.status) filter.status = mongoose.trusted({ $ne: 'Approved' });
       } else if (req.query.overdue && req.query.overdue !== 'false') {
         return res.status(400).json({ error: 'Overdue filter must be true or false' });
       }
@@ -61,7 +60,7 @@ export default function createDrawingRouter(Drawing) {
         filter.$or = ['drawingNumber', 'title', 'project', 'assignee'].map((field) => ({ [field]: expression }));
       }
 
-      const drawings = await Drawing.find(filter).sort({ updatedAt: -1 }).lean();
+      const drawings = await Drawing.find(mongoose.sanitizeFilter(filter)).sort({ updatedAt: -1 }).lean();
       return res.json(drawings);
     } catch (error) {
       return next(error);
